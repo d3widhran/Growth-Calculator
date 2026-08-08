@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ابو سلطان — حاسبة النمو التراكمي وتخطيط إعادة الاستثمار</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#080B12; --panel:#111826; --panel-2:#161E2E; --input:#0A0F19; --head:#0E1420;
+  --line:#1E2838; --line-soft:#18202E;
+  --txt:#E6EDF7; --txt-2:#94A3B8; --txt-3:#5F6E82;
+  --teal:#2FD4BC; --teal-dim:rgba(47,212,188,.12); --teal-soft:rgba(47,212,188,.05);
+  --amber:#F2B441; --violet:#8B7CF6; --violet-dim:rgba(139,124,246,.12);
+  --sky:#5AB2F7; --red:#E2574C;
+  --glow1:rgba(47,212,188,.07); --glow2:rgba(139,124,246,.06);
+  --grid:rgba(30,40,56,.55); --knob:#5C6B80; --track-bg:#1B2434;
+  --r:14px; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+[data-theme="light"]{
+  --bg:#F2F5FA; --panel:#FFFFFF; --panel-2:#FFFFFF; --input:#F7F9FC; --head:#F4F7FB;
+  --line:#DFE6F0; --line-soft:#EAEFF6;
+  --txt:#0F1A2B; --txt-2:#55637B; --txt-3:#8A98AE;
+  --teal:#0C9B88; --teal-dim:rgba(12,155,136,.12); --teal-soft:rgba(12,155,136,.05);
+  --amber:#B87A08; --violet:#5F4BD6; --violet-dim:rgba(95,75,214,.10);
+  --sky:#1E7FD0; --red:#C8382C;
+  --glow1:rgba(12,155,136,.08); --glow2:rgba(95,75,214,.07);
+  --grid:rgba(15,26,43,.09); --knob:#AEBACB; --track-bg:#E7EDF5;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:
+    radial-gradient(1100px 520px at 85% -10%,var(--glow1),transparent 60%),
+    radial-gradient(900px 480px at 5% 0%,var(--glow2),transparent 55%),
+    var(--bg);
+  color:var(--txt);font-family:'Tajawal',system-ui,-apple-system,'Segoe UI',sans-serif;
+  font-size:15px;line-height:1.65;min-height:100vh;padding:18px 14px 60px;
+}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+bdi{unicode-bidi:isolate}
+.wrap{max-width:1220px;margin:0 auto}
+
+header{padding:8px 4px 24px;border-bottom:1px solid var(--line-soft);margin-bottom:22px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--teal);display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--teal)}
+h1{font-size:clamp(20px,4.2vw,30px);font-weight:800;line-height:1.3;margin:10px 0 6px;letter-spacing:-.4px}
+.sub{color:var(--txt-2);font-size:13.5px;max-width:68ch}
+
+.seg{display:flex;background:var(--input);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{background:none;border:none;color:var(--txt-2);font-family:'Tajawal',sans-serif;font-size:12px;font-weight:500;padding:6px 12px;border-radius:6px;cursor:pointer;transition:.15s}
+.seg button.on{background:var(--teal-dim);color:var(--teal)}
+.seg button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+
+.sec{display:flex;align-items:baseline;gap:12px;margin:30px 2px 14px}
+.sec h2{font-size:16px;font-weight:700;white-space:nowrap}
+.sec span{font-family:var(--mono);font-size:11px;color:var(--txt-3);white-space:nowrap}
+.sec::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+
+.panel{background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.grid-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}
+.field label{display:block;font-size:12.5px;color:var(--txt-2);margin-bottom:7px;font-weight:500}
+.fh{display:block;font-size:11.5px;color:var(--txt-3);margin-top:6px;line-height:1.5}
+.ctrl{position:relative;display:flex;align-items:center;gap:8px}
+.ctrl .unit{position:absolute;left:12px;font-family:var(--mono);font-size:12px;color:var(--txt-3);pointer-events:none}
+input[type=number]{width:100%;background:var(--input);border:1px solid var(--line);border-radius:10px;color:var(--txt);
+  font-family:var(--mono);font-size:15px;font-weight:500;padding:11px 12px 11px 42px;direction:ltr;text-align:left;transition:.15s}
+input[type=number]:hover{border-color:var(--txt-3)}
+input[type=number]:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-dim)}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+select{background:var(--input);border:1px solid var(--line);border-radius:10px;color:var(--txt);
+  font-family:'Tajawal',sans-serif;font-size:14px;padding:11px 10px;cursor:pointer;width:100%}
+select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-dim)}
+.ctrl.dur input{padding-left:12px;text-align:center}
+.ctrl.dur select{width:100px;flex:none}
+
+.sw{display:flex;align-items:center;gap:11px;cursor:pointer;user-select:none}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.trk{width:46px;height:26px;border-radius:999px;background:var(--track-bg);border:1px solid var(--line);position:relative;transition:.2s;flex:none}
+.knob{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:var(--knob);transition:.2s}
+.sw input:checked+.trk{background:var(--teal-dim);border-color:var(--teal)}
+.sw input:checked+.trk .knob{transform:translateX(-20px);background:var(--teal)}
+.sw input:focus-visible+.trk{box-shadow:0 0 0 3px var(--teal-dim)}
+.sw-txt strong{display:block;font-size:13.5px;font-weight:700}
+.sw-txt small{color:var(--txt-3);font-size:11.5px;display:block;line-height:1.45}
+
+.opt{border-top:1px dashed var(--line);margin-top:16px;padding-top:16px}
+.opt-row{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.opt-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:13px}
+.opt-fields.off{display:none}
+
+.hint{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--teal-soft);
+  border:1px solid var(--line);border-right:3px solid var(--teal);border-radius:10px;padding:11px 14px;font-size:12.5px;color:var(--txt-2)}
+.hint b{color:var(--teal)}
+.hint.warn{border-right-color:var(--amber);background:var(--panel)}
+.hint.warn b{color:var(--amber)}
+.hint.off{display:none}
+.btn{background:var(--input);border:1px solid var(--line);color:var(--txt-2);font-family:'Tajawal',sans-serif;font-size:12px;padding:6px 13px;border-radius:8px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 17px;position:relative;overflow:hidden}
+.kpi.off{display:none}
+.kpi::before{content:"";position:absolute;top:0;right:0;width:3px;height:100%;background:var(--accent,var(--teal))}
+.k-l{font-size:12.5px;color:var(--txt-2);margin-bottom:9px}
+.k-v{font-size:clamp(20px,4.2vw,27px);font-weight:600;color:var(--accent,var(--teal));line-height:1.15;display:block}
+.k-s{font-size:11.5px;color:var(--txt-3);margin-top:7px;line-height:1.5;display:block}
+
+.snap{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.snap>div{padding:16px 17px;border-left:1px solid var(--line-soft)}
+.snap>div:last-child{border-left:none}
+.s-l{font-size:12px;color:var(--txt-2);display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--teal);flex:none}
+.s-v{font-size:19px;font-weight:600;display:block}
+.s-s{font-size:11px;color:var(--txt-3);margin-top:5px;display:block}
+
+.chart-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.chart-head h3{font-size:14px;font-weight:700}
+.canvas-box{height:clamp(270px,44vw,380px);position:relative}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--txt-2)}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:16px;height:3px;border-radius:2px;display:block}
+
+.tbl-box{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.tbl-scroll{max-height:470px;overflow:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:660px}
+th,td{padding:10px 14px;text-align:right;white-space:nowrap}
+thead th{position:sticky;top:0;background:var(--head);color:var(--txt-2);font-size:11.5px;font-weight:600;border-bottom:1px solid var(--line);z-index:3}
+tbody tr{border-bottom:1px solid var(--line-soft)}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--teal-soft)}
+td.m{color:var(--txt-3);font-family:var(--mono);font-size:12px}
+td.pos{color:var(--teal)}
+td.fee{color:var(--amber)}
+td.inc{color:var(--sky)}
+td.zk{color:var(--violet)}
+td.strong{font-weight:600}
+.yr{background:var(--violet-dim)}
+.tag{font-family:'Tajawal',sans-serif;font-size:11px;padding:2px 8px;border-radius:5px;background:var(--line-soft);color:var(--txt-3);white-space:nowrap}
+.mini{height:6px;border-radius:99px;background:var(--track-bg);position:relative;min-width:80px}
+.mini i{position:absolute;top:0;right:0;height:100%;border-radius:99px;background:linear-gradient(270deg,var(--teal),var(--violet))}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-top:1px solid var(--line);background:var(--head);font-size:12px;color:var(--txt-3);flex-wrap:wrap;gap:10px}
+footer{text-align:center;color:var(--txt-3);font-size:11.5px;margin-top:28px}
+.brand{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:800;color:var(--teal);
+  background:var(--teal-dim);border:1px solid var(--line);border-radius:999px;padding:5px 15px;margin-bottom:12px;letter-spacing:.2px}
+.brand::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.sign{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px;
+  font-size:16px;font-weight:800;color:var(--teal);letter-spacing:.3px}
+.sign::before,.sign::after{content:"";width:46px;height:1px;background:var(--line)}
+
+@media(max-width:820px){
+  body{padding:14px 11px 44px}
+  .panel{padding:15px}
+  .snap>div{border-left:none;border-bottom:1px solid var(--line-soft)}
+  .tbl-scroll{max-height:none}
+  table.resp{min-width:0}
+  table.resp thead{display:none}
+  table.resp tbody tr{display:block;padding:12px 14px}
+  table.resp td{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:4px 0;text-align:left;white-space:normal}
+  table.resp td::before{content:attr(data-l);color:var(--txt-2);font-size:11.5px;font-family:'Tajawal',sans-serif;text-align:right;flex:none}
+  table.resp td.hd{border-bottom:1px solid var(--line-soft);padding-bottom:7px;margin-bottom:5px;font-weight:700;color:var(--txt);font-size:13px}
+  .mini{width:100%;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="top">
+    <div>
+      <div class="brand">ابو سلطان</div>
+      <div class="eyebrow" id="eyebrow">PROJECTION</div>
+      <h1>حاسبة النمو التراكمي وتخطيط إعادة الاستثمار</h1>
+      <p class="sub">الأرباح تتراكم يومياً على رأس المال، وتُعاد إليه في كل دورة بعد خصم عمولتي السحب والإيداع. غيّر أي مدخل وتتحدث كل الأرقام فوراً.</p>
+    </div>
+    <div class="seg" role="group" aria-label="المظهر">
+      <button data-theme-btn="auto" class="on" type="button">تلقائي</button>
+      <button data-theme-btn="light" type="button">فاتح</button>
+      <button data-theme-btn="dark" type="button">داكن</button>
+    </div>
+  </div>
+</header>
+
+<div class="sec"><h2>المدخلات الأساسية</h2><span>INPUTS</span></div>
+<div class="panel">
+  <div class="grid-in">
+    <div class="field"><label for="capital">رأس المال الأولي</label>
+      <div class="ctrl"><span class="unit">$</span><input type="number" id="capital" value="500" min="0" step="50"></div><small class="fh">المبلغ الذي تبدأ به.</small></div>
+    <div class="field"><label for="rate">نسبة الربح اليومية</label>
+      <div class="ctrl"><span class="unit">%</span><input type="number" id="rate" value="1.0" min="0" step="0.05"></div><small class="fh">نسبة الربح على رأس المال كل يوم.</small></div>
+    <div class="field"><label for="wfee">عمولة السحب</label>
+      <div class="ctrl"><span class="unit">$</span><input type="number" id="wfee" value="1.00" min="0" step="0.25"></div><small class="fh">تُخصم مرة في كل عملية سحب.</small></div>
+    <div class="field"><label for="dfee">عمولة الإيداع</label>
+      <div class="ctrl"><span class="unit">$</span><input type="number" id="dfee" value="0.00" min="0" step="0.25"></div><small class="fh">تُخصم مرة في كل إعادة إيداع.</small></div>
+    <div class="field"><label for="cycle">دورة السحب وإعادة الاستثمار (كل X يوم)</label>
+      <div class="ctrl"><span class="unit">D</span><input type="number" id="cycle" value="7" min="1" max="365" step="1"></div><small class="fh">كل كم يوم تسحب أرباحك وتعيدها لرأس المال. الانتظار يوفّر عمولات، والسحب الأسرع يضيف أرباحك لرأس المال مبكراً فيرتفع ربحك اليومي — والأنسب يتغير كلما كبر رأس مالك.</small></div>
+    <div class="field"><label for="pending">الأرباح المتوفرة حالياً</label>
+      <div class="ctrl"><span class="unit">$</span><input type="number" id="pending" value="0" min="0" step="10"></div><small class="fh">أرباح حققتها لكنها لم تُضف لرأس المال بعد.</small></div>
+    <div class="field"><label for="durVal">مدة الحساب</label>
+      <div class="ctrl dur">
+        <input type="number" id="durVal" value="1" min="1" step="1">
+        <select id="durUnit" aria-label="وحدة المدة">
+          <option value="day">يوم</option><option value="week">أسبوع</option>
+          <option value="month">شهر</option><option value="year" selected>سنة</option>
+        </select>
+      </div><small class="fh">الفترة التي تريد رؤية النتيجة بعدها.</small></div>
+  </div>
+
+  <div class="opt">
+    <div class="opt-row">
+      <label class="sw" for="auto"><input type="checkbox" id="auto"><span class="trk"><span class="knob"></span></span>
+        <span class="sw-txt"><strong>التحول التلقائي للسحب اليومي</strong><small>عند بلوغ رأس المال المبلغ المحدد تصبح الدورة كل يوم</small></span></label>
+    </div>
+    <div class="opt-fields off" id="autoF">
+      <div class="field"><label for="threshold">يتحول عند الوصول إلى</label>
+        <div class="ctrl"><span class="unit">$</span><input type="number" id="threshold" value="10000" min="0" step="500"></div><small class="fh">قبل هذا المبلغ تتبع الدورة المحددة فوق، وبعده يصبح السحب كل يوم.</small></div>
+    </div>
+  </div>
+
+  <div class="hint"><span id="optTxt">…</span>
+    <span style="display:flex;gap:8px;margin-right:auto">
+      <button class="btn" id="thrApply" type="button" style="display:none">طبّق مبلغ التحول</button>
+      <button class="btn" id="optApply" type="button">طبّق الدورة المثلى</button>
+    </span></div>
+</div>
+
+<div class="sec"><h2>خيارات متقدمة</h2><span>ADVANCED</span></div>
+<div class="panel">
+
+  <div class="opt" style="border-top:none;margin-top:0;padding-top:0">
+    <div class="opt-row">
+      <label class="sw" for="incOn"><input type="checkbox" id="incOn"><span class="trk"><span class="knob"></span></span>
+        <span class="sw-txt"><strong>إعادة استثمار جزئية (وضع الدخل)</strong><small>لست مضطراً لإعادة كل المبلغ المسحوب — حدد النسبة التي تعود لرأس المال، والباقي يبقى معك</small></span></label>
+    </div>
+    <div class="opt-fields off" id="incF">
+      <div class="field"><label for="incMode">طريقة التحديد</label>
+        <select id="incMode"><option value="pct">نسبة مئوية %</option><option value="amt">مبلغ ثابت $</option></select></div>
+      <div class="field" id="fPct"><label for="reinvPct">كم % من المبلغ المسحوب تعيده للاستثمار</label>
+        <div class="ctrl"><span class="unit">%</span><input type="number" id="reinvPct" value="70" min="0" max="100" step="5"></div></div>
+      <div class="field" id="fAmt"><label for="reinvAmt">كم مبلغاً تعيده في كل عملية سحب</label>
+        <div class="ctrl"><span class="unit">$</span><input type="number" id="reinvAmt" value="100" min="0" step="10"></div></div>
+      <div class="field" style="grid-column:1/-1"><small class="fh" id="reinvHint">—</small></div>
+    </div>
+  </div>
+
+  <div class="opt">
+    <div class="opt-row">
+      <label class="sw" for="zkOn"><input type="checkbox" id="zkOn"><span class="trk"><span class="knob"></span></span>
+        <span class="sw-txt"><strong>خصم الزكاة سنوياً</strong><small>تُخصم من الرصيد عند اكتمال كل حول (365 يوماً)</small></span></label>
+    </div>
+    <div class="opt-fields off" id="zkF">
+      <div class="field"><label for="zkPct">نسبة الزكاة</label>
+        <div class="ctrl"><span class="unit">%</span><input type="number" id="zkPct" value="2.5" min="0" max="100" step="0.5"></div>
+        <small class="fh">الحول هنا 365 يوماً (سنة شمسية)، والحول الشرعي قمري ≈ 354 يوماً. لتقدير مكافئ بالسنة الشمسية يستخدم بعض أهل العلم 2.577%.</small></div>
+    </div>
+  </div>
+
+  <div class="opt">
+    <div class="opt-row">
+      <label class="sw" for="dtOn"><input type="checkbox" id="dtOn"><span class="trk"><span class="knob"></span></span>
+        <span class="sw-txt"><strong>اختبار الانقطاع</strong><small>أيام لا تحقق ربحاً أو تحقق خسارة، موزعة على مدار السنة</small></span></label>
+    </div>
+    <div class="opt-fields off" id="dtF">
+      <div class="field"><label for="dtDays">عدد الأيام المتعثرة في السنة</label>
+        <div class="ctrl"><span class="unit">D</span><input type="number" id="dtDays" value="30" min="0" max="365" step="1"></div></div>
+      <div class="field"><label for="dtType">نوع اليوم المتعثر</label>
+        <select id="dtType"><option value="stop">توقف (ربح صفر)</option><option value="loss">خسارة بنفس النسبة</option></select></div>
+    </div>
+  </div>
+
+  <div class="opt">
+    <div class="opt-row">
+      <label class="sw" for="cmpOn"><input type="checkbox" id="cmpOn"><span class="trk"><span class="knob"></span></span>
+        <span class="sw-txt"><strong>مقارنة سيناريو ثانٍ</strong><small>نسبة ودورة مختلفة تُرسم بجانب السيناريو الأساسي</small></span></label>
+    </div>
+    <div class="opt-fields off" id="cmpF">
+      <div class="field"><label for="rateB">نسبة الربح اليومية (سيناريو ب)</label>
+        <div class="ctrl"><span class="unit">%</span><input type="number" id="rateB" value="0.7" min="0" step="0.05"></div></div>
+      <div class="field"><label for="cycleB">دورة السحب (سيناريو ب)</label>
+        <div class="ctrl"><span class="unit">D</span><input type="number" id="cycleB" value="7" min="1" max="365" step="1"></div></div>
+    </div>
+  </div>
+
+  <div class="hint warn off" id="dtHint"><span id="dtTxt"></span></div>
+  <div class="hint off" id="cmpHint"><span id="cmpTxt"></span></div>
+</div>
+
+<div class="sec"><h2 id="resTitle">النتائج</h2><span id="resDays">—</span></div>
+<div class="kpis">
+  <div class="kpi" style="--accent:var(--teal)"><div class="k-l">إجمالي الرصيد النهائي</div>
+    <bdi class="k-v num" id="kFinal">—</bdi><span class="k-s" id="kFinalSub">—</span></div>
+  <div class="kpi" style="--accent:var(--txt)"><div class="k-l">صافي الأرباح التراكمية</div>
+    <bdi class="k-v num" id="kProfit">—</bdi><span class="k-s" id="kProfitSub">—</span></div>
+  <div class="kpi" style="--accent:var(--violet)"><div class="k-l">العائد على الاستثمار (ROI)</div>
+    <bdi class="k-v num" id="kRoi">—</bdi><span class="k-s" id="kRoiSub">—</span></div>
+  <div class="kpi" style="--accent:var(--amber)"><div class="k-l">إجمالي الرسوم المقتطعة</div>
+    <bdi class="k-v num" id="kFees">—</bdi><span class="k-s" id="kFeesSub">—</span></div>
+  <div class="kpi off" id="kIncBox" style="--accent:var(--sky)"><div class="k-l">إجمالي ما احتفظت به (لم يُعد استثماره)</div>
+    <bdi class="k-v num" id="kInc">—</bdi><span class="k-s" id="kIncSub">—</span></div>
+  <div class="kpi off" id="kZkBox" style="--accent:var(--violet)"><div class="k-l">إجمالي الزكاة المخصومة</div>
+    <bdi class="k-v num" id="kZk">—</bdi><span class="k-s" id="kZkSub">—</span></div>
+</div>
+
+<div class="sec"><h2>لقطة الأرباح الحالية والمستقبلية</h2><span>SNAPSHOT</span></div>
+<div class="snap">
+  <div><div class="s-l"><span class="dot"></span>الربح اليومي الحقيقي</div>
+    <bdi class="s-v num" id="sDay">—</bdi><span class="s-s" id="sDaySub">—</span></div>
+  <div><div class="s-l"><span class="dot" style="background:var(--violet)"></span>الربح الأسبوعي (7 أيام)</div>
+    <bdi class="s-v num" id="sWeek">—</bdi><span class="s-s" id="sWeekSub">—</span></div>
+  <div><div class="s-l"><span class="dot" style="background:var(--amber)"></span>الربح الشهري (30 يوماً)</div>
+    <bdi class="s-v num" id="sMonth">—</bdi><span class="s-s" id="sMonthSub">—</span></div>
+  <div><div class="s-l"><span class="dot" style="background:var(--txt)"></span>الربح السنوي (365 يوماً)</div>
+    <bdi class="s-v num" id="sYear">—</bdi><span class="s-s" id="sYearSub">—</span></div>
+</div>
+
+<div class="sec"><h2>هدف الربح</h2><span>GOAL</span></div>
+<div class="panel">
+  <div class="grid-in">
+    <div class="field"><label for="goalAmt">كم تريد أن تربح</label>
+      <div class="ctrl"><span class="unit">$</span><input type="number" id="goalAmt" value="1000" min="0" step="100"></div></div>
+    <div class="field"><label for="goalUnit">خلال</label>
+      <select id="goalUnit">
+        <option value="day">يوم</option><option value="week">أسبوع</option>
+        <option value="month" selected>شهر</option><option value="year">سنة</option>
+      </select>
+      <small class="fh">صافي الربح بعد خصم الرسوم، ومع إعادة استثمار الأرباح خلال الفترة — لذلك يكون أعلى من (رأس المال × النسبة × عدد الأيام).</small></div>
+  </div>
+  <div class="kpis" style="margin-top:16px">
+    <div class="kpi" style="--accent:var(--sky)"><div class="k-l">رأس المال المطلوب لتحقيقه من اليوم</div>
+      <bdi class="k-v num" id="gCap">—</bdi><span class="k-s" id="gCapSub">—</span></div>
+    <div class="kpi" style="--accent:var(--violet)"><div class="k-l">برأس مالك الحالي تصل إليه بعد</div>
+      <bdi class="k-v num" id="gWhen">—</bdi><span class="k-s" id="gWhenSub">—</span></div>
+  </div>
+  <div class="hint"><span id="gTxt">—</span>
+    <button class="btn" id="gApply" type="button" style="margin-right:auto">اجعل رأس مالي هو المطلوب</button></div>
+</div>
+
+<div class="sec"><h2>منحنى نمو رأس المال</h2><span id="chartMeta">—</span></div>
+<div class="panel">
+  <div class="chart-head">
+    <h3 id="chartTitle">الرصيد في نهاية كل فترة</h3>
+    <div class="seg" role="group" aria-label="مقياس المحور">
+      <button id="btnLin" class="on" type="button">مقياس خطي</button>
+      <button id="btnLog" type="button">مقياس لوغاريتمي</button>
+    </div>
+  </div>
+  <div class="canvas-box"><canvas id="chart"></canvas></div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<div class="sec"><h2>معالم الطريق</h2><span>MILESTONES</span></div>
+<div class="tbl-box"><div class="tbl-scroll">
+  <table class="resp">
+    <thead><tr><th>المَعْلَم</th><th>المبلغ المستهدف</th><th>عدد الأيام</th><th>التاريخ المتوقع</th><th>موقعه من المدة</th></tr></thead>
+    <tbody id="msBody"></tbody>
+  </table>
+</div></div>
+
+<div class="sec"><h2 id="tblTitle">جدول النمو</h2><span id="tblMeta">—</span></div>
+<div class="tbl-box">
+  <div class="bar" style="border-top:none;border-bottom:1px solid var(--line)">
+    <span>تفصيل الفترات</span>
+    <div class="seg" role="group" aria-label="دقة الجدول">
+      <button data-gran="auto" class="on" type="button">تلقائي</button>
+      <button data-gran="day" type="button">يومي</button>
+      <button data-gran="week" type="button">أسبوعي</button>
+      <button data-gran="month" type="button">شهري</button>
+      <button data-gran="year" type="button">سنوي</button>
+    </div>
+  </div>
+  <div class="tbl-scroll">
+    <table class="resp"><thead><tr id="tblHead"></tr></thead><tbody id="mBody"></tbody></table>
+  </div>
+  <div class="bar"><span id="tblFoot">الصفوف المظللة = نهاية كل سنة</span>
+    <span style="display:flex;gap:8px">
+      <button class="btn" id="copy" type="button">نسخ الجدول</button>
+      <button class="btn" id="csv" type="button">تنزيل CSV</button>
+    </span></div>
+</div>
+
+<footer>
+  <div class="sign">ابو سلطان</div>
+  تُحسب كل النتائج داخل متصفحك مباشرة دون إرسال أي بيانات.
+</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const UNIT={day:1,week:7,month:30,year:365};
+const UNAME={day:'يوم',week:'أسبوع',month:'شهر',year:'سنة'};
+const MAXD=10950;
+
+/* theme */
+const mq=matchMedia('(prefers-color-scheme: light)');
+let themeMode='auto';
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', themeMode==='auto'?(mq.matches?'light':'dark'):themeMode);
+  if(chart) redraw();
+}
+document.querySelectorAll('[data-theme-btn]').forEach(b=>b.addEventListener('click',()=>{
+  themeMode=b.dataset.themeBtn;
+  document.querySelectorAll('[data-theme-btn]').forEach(x=>x.classList.toggle('on',x===b));
+  applyTheme();
+}));
+mq.addEventListener('change',()=>{ if(themeMode==='auto') applyTheme(); });
+
+/* format */
+const nf=(a,b)=>new Intl.NumberFormat('en-US',{minimumFractionDigits:a,maximumFractionDigits:b});
+const f2=nf(2,2), f0=nf(0,0), f1=nf(1,1);
+function money(n){
+  if(!isFinite(n)) return '∞';
+  const a=Math.abs(n), s=n<0?'-':'';
+  if(a>=1e12) return s+'$'+f2.format(a/1e12)+'T';
+  if(a>=1e9)  return s+'$'+f2.format(a/1e9)+'B';
+  if(a>=1e6)  return s+'$'+f2.format(a/1e6)+'M';
+  if(a>=1e5)  return s+'$'+f0.format(a);
+  return s+'$'+f2.format(a);
+}
+const moneyFull=n=>(n<0?'-':'')+'$'+f2.format(Math.abs(n));
+const pct=n=>(Math.abs(n)>=1000?f0.format(n):f1.format(n))+'%';
+const start=new Date();
+function dateAfter(d){const x=new Date(start.getTime());x.setDate(x.getDate()+d);
+  return x.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
+function durText(d){
+  if(d%365===0) return (d/365)+' '+(d/365===1?'سنة':'سنوات');
+  if(d%30===0) return (d/30)+' شهر';
+  if(d%7===0) return (d/7)+' أسبوع';
+  return d+' يوم';
+}
+
+/* inputs */
+function num(inp,def,min,max){let v=parseFloat(inp.value);if(!isFinite(v))v=def;if(v<min)v=min;if(max!=null&&v>max)v=max;return v;}
+function read(){
+  const unit=$('durUnit').value;
+  return {
+    capital:num($('capital'),500,0), rate:num($('rate'),1,0,100)/100,
+    wfee:num($('wfee'),1,0), dfee:num($('dfee'),0,0),
+    cycle:Math.round(num($('cycle'),7,1,365)), pending:num($('pending'),0,0),
+    auto:$('auto').checked, threshold:num($('threshold'),10000,0),
+    inc:$('incOn').checked, incMode:$('incMode').value,
+    reinv:num($('reinvPct'),70,0,100)/100, reinvAmt:num($('reinvAmt'),100,0),
+    zk:$('zkOn').checked, zkPct:num($('zkPct'),2.5,0,100)/100,
+    dt:$('dtOn').checked, dtDays:Math.round(num($('dtDays'),30,0,365)), dtType:$('dtType').value,
+    cmp:$('cmpOn').checked, rateB:num($('rateB'),0.7,0,100)/100, cycleB:Math.round(num($('cycleB'),7,1,365)),
+    goalAmt:num($('goalAmt'),1000,0), goalUnit:$('goalUnit').value,
+    totalDays:Math.max(1,Math.min(MAXD,Math.round(num($('durVal'),1,1)*UNIT[unit]))), unit
+  };
+}
+const isDown=(p,d)=> p.dt && p.dtDays>0 && Math.floor(d*p.dtDays/365)!==Math.floor((d-1)*p.dtDays/365);
+
+/* engine */
+function simulate(p,days,ov){
+  ov=ov||{};
+  const rate=ov.rate!=null?ov.rate:p.rate;
+  const fee=p.wfee+p.dfee;
+  let capital=p.capital, pending=p.pending, cycle=ov.cycle!=null?ov.cycle:p.cycle;
+  let fees=0,ops=0,gross=0,income=0,zakat=0,since=0,switchDay=null;
+  const n=days+1;
+  const bal=new Float64Array(n),gc=new Float64Array(n),fc=new Float64Array(n),ic=new Float64Array(n),zc=new Float64Array(n),oc=new Int32Array(n);
+  bal[0]=capital+pending;
+  for(let d=1;d<=days;d++){
+    const down=isDown(p,d);
+    if(down && p.dtType==='loss'){
+      const loss=capital*rate; capital-=loss; gross-=loss;
+    }else if(!down){
+      const pr=capital*rate; pending+=pr; gross+=pr;
+    }
+    since++;
+    if(since>=cycle){
+      const cash=pending-p.wfee;
+      if(cash>0){
+        const back = !p.inc ? cash : (p.incMode==='amt' ? Math.min(cash,p.reinvAmt) : cash*p.reinv);
+        if(back>p.dfee){ capital+=back-p.dfee; income+=cash-back; fees+=p.wfee+p.dfee; }
+        else { income+=cash; fees+=p.wfee; }
+        ops++; pending=0; since=0;
+      }
+    }
+    if(p.zk && d%365===0){
+      const total=capital+pending, z=total*p.zkPct;
+      if(pending>=z){pending-=z;}else{capital-=(z-pending);pending=0;}
+      zakat+=z;
+    }
+    if(p.auto && cycle>1 && capital>=p.threshold){cycle=1;switchDay=d;}
+    bal[d]=capital+pending; gc[d]=gross; fc[d]=fees; ic[d]=income; zc[d]=zakat; oc[d]=ops;
+  }
+  return {bal,gc,fc,ic,zc,oc,fees,ops,gross,income,zakat,switchDay,cap:capital,pend:pending};
+}
+function finalOnly(p,days,cyc,thr){
+  const fee=p.wfee+p.dfee, TH=(thr!=null?thr:p.threshold);
+  let capital=p.capital,pending=p.pending,cycle=cyc,since=0,income=0;
+  for(let d=1;d<=days;d++){
+    const down=isDown(p,d);
+    if(down&&p.dtType==='loss') capital-=capital*p.rate;
+    else if(!down) pending+=capital*p.rate;
+    since++;
+    if(since>=cycle){const cash=pending-p.wfee;if(cash>0){
+      const back = !p.inc ? cash : (p.incMode==='amt' ? Math.min(cash,p.reinvAmt) : cash*p.reinv);
+      if(back>p.dfee){capital+=back-p.dfee;income+=cash-back;}else{income+=cash;}
+      pending=0;since=0;}}
+    if(p.zk&&d%365===0){const z=(capital+pending)*p.zkPct;if(pending>=z)pending-=z;else{capital-=(z-pending);pending=0;}}
+    if(p.auto&&cycle>1&&capital>=TH)cycle=1;
+  }
+  return capital+pending+income;
+}
+function windowProfit(p,cap,L,startPending){
+  const q=Object.assign({},p,{capital:cap,pending:startPending!=null?startPending:0});
+  const s=simulate(q,L);
+  return s.bal[L]-s.bal[0]+s.ic[L];
+}
+function capitalForGoal(p,target,L){
+  if(target<=0) return 0;
+  if(p.rate<=0) return null;
+  let lo=0.01, hi=Math.max(1000,target*10);
+  for(let i=0;i<60 && windowProfit(p,hi,L)<target;i++) hi*=4;
+  if(windowProfit(p,hi,L)<target) return null;
+  for(let i=0;i<70;i++){
+    const mid=(lo+hi)/2;
+    if(windowProfit(p,mid,L)>=target) hi=mid; else lo=mid;
+  }
+  return hi;
+}
+function dayGoalReached(p,target,L){
+  const H=Math.min(MAXD, 10950);
+  const s=simulate(p,H+L);
+  for(let d=0; d<=H; d++){
+    if((s.bal[d+L]-s.bal[d])+(s.ic[d+L]-s.ic[d])>=target) return {day:d, bal:s.bal[d]};
+  }
+  return null;
+}
+function bestThreshold(p){
+  const cur=finalOnly(p,p.totalDays,p.cycle,p.threshold);
+  let best={t:p.threshold,v:cur};
+  const base=Math.max(p.capital*1.05,50);
+  for(let i=0;i<34;i++){
+    const t=Math.round(base*Math.pow(1.22,i)/50)*50;
+    if(t>p.capital*400) break;
+    const v=finalOnly(p,p.totalDays,p.cycle,t);
+    if(v>best.v+0.01) best={t,v};
+  }
+  return {best, cur};
+}
+function bestCycle(p){
+  let best={c:p.cycle,v:-Infinity}, top=Math.min(120,p.totalDays);
+  for(let c=1;c<=top;c++){const v=finalOnly(p,p.totalDays,c); if(v>best.v)best={c,v};}
+  return best;
+}
+
+/* periods */
+let granMode='auto', lastGran='month', lastRows=[], lastRowsB=null, lastCols=[];
+function pickGran(d){
+  if(granMode!=='auto') return granMode;
+  if(d<=45) return 'day';
+  if(d<=210) return 'week';
+  if(d<=2200) return 'month';
+  return 'year';
+}
+function periods(s,days,gran){
+  const L=UNIT[gran], out=[];
+  let n=Math.ceil(days/L);
+  if(n>1 && days-(n-1)*L <= L/2) n--;
+  for(let i=1;i<=n;i++){
+    const a=(i-1)*L, b=(i===n)?days:Math.min(i*L,days);
+    out.push({i,day:b,start:s.bal[a],end:s.bal[b],profit:s.gc[b]-s.gc[a],
+      fees:s.fc[b]-s.fc[a],inc:s.ic[b]-s.ic[a],zak:s.zc[b]-s.zc[a]});
+  }
+  return out;
+}
+
+/* chart */
+let chart=null, logScale=false;
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function redraw(){ drawChart(lastRows,lastRowsB,lastGran); }
+function drawChart(rows,rowsB,gran){
+  if(!rows||!rows.length) return;
+  const teal=cssv('--teal'),violet=cssv('--violet'),grid=cssv('--grid'),tick=cssv('--txt-3'),
+        head=cssv('--head'),line=cssv('--line'),txt=cssv('--txt'),t2=cssv('--txt-2');
+  const ctx=$('chart').getContext('2d');
+  const g=ctx.createLinearGradient(0,0,0,340); g.addColorStop(0,teal+'55'); g.addColorStop(1,teal+'00');
+  const ds=[{label:'السيناريو الأساسي',data:rows.map(r=>r.end),borderColor:teal,borderWidth:2,backgroundColor:g,fill:true,
+             tension:.3,pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:teal,pointHoverBorderColor:cssv('--bg'),pointHoverBorderWidth:2}];
+  if(rowsB) ds.push({label:'سيناريو ب',data:rowsB.map(r=>r.end),borderColor:violet,borderWidth:2,borderDash:[5,4],
+             fill:false,tension:.3,pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:violet});
+  if(chart) chart.destroy();
+  chart=new Chart(ctx,{type:'line',
+    data:{labels:rows.map(r=>String(r.i)),datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:6,left:22,right:6,bottom:2}},
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},
+        tooltip:{backgroundColor:head,borderColor:line,borderWidth:1,titleColor:t2,bodyColor:txt,padding:9,
+          caretPadding:10,position:'nearest',yAlign:'bottom',boxWidth:8,boxHeight:8,
+          titleFont:{family:'Tajawal',size:11},bodyFont:{family:'IBM Plex Mono',size:12.5},
+          callbacks:{title:it=>UNAME[gran]+' '+rows[it[0].dataIndex].i,
+                     label:it=>' '+money(it.parsed.y)}}},
+      scales:{
+        x:{reverse:true,grid:{color:grid},border:{color:line},
+           ticks:{color:tick,font:{family:'IBM Plex Mono',size:10},maxRotation:0,autoSkip:true,maxTicksLimit:10}},
+        y:{type:logScale?'logarithmic':'linear',position:'right',grid:{color:grid},border:{color:line},
+           ticks:{color:tick,font:{family:'IBM Plex Mono',size:10},maxTicksLimit:7,callback:v=>money(v)}}},
+      animation:{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:450}}});
+  $('legend').innerHTML='<span><i style="background:'+teal+'"></i>السيناريو الأساسي</span>'+
+    (rowsB?'<span><i style="background:'+violet+';height:0;border-top:3px dashed '+violet+'"></i>سيناريو ب</span>':'');
+}
+
+/* render */
+function render(){
+  const p=read();
+  $('autoF').classList.toggle('off',!p.auto);
+  $('incF').classList.toggle('off',!p.inc);
+  const amtMode = p.incMode==='amt';
+  $('fPct').style.display = amtMode?'none':'';
+  $('fAmt').style.display = amtMode?'':'none';
+  $('reinvHint').textContent = amtMode
+    ? 'يعود لرأس المال '+moneyFull(p.reinvAmt)+' في كل عملية سحب، والباقي يبقى معك. إن كان المسحوب أقل من هذا المبلغ، يُعاد بالكامل.'
+    : 'يعود لرأس المال '+pct(p.reinv*100)+' من كل مبلغ مسحوب، ويبقى معك '+pct(100-p.reinv*100)+'.';
+  $('zkF').classList.toggle('off',!p.zk);
+  $('dtF').classList.toggle('off',!p.dt);
+  $('cmpF').classList.toggle('off',!p.cmp);
+
+  const D=p.totalDays, simDays=Math.max(D,365);
+  const s=simulate(p,simDays);
+  const final=s.bal[D], invested=p.capital+p.pending;
+  const incomeTot=s.ic[D], zakatTot=s.zc[D], feesTot=s.fc[D];
+  const net=final+incomeTot-invested;
+  const roi=invested>0?net/invested*100:0;
+  const feePerOp=p.wfee+p.dfee, ops=s.oc[D];
+
+  $('eyebrow').textContent=D+' DAY PROJECTION';
+  $('resTitle').textContent='النتائج بعد '+durText(D);
+  $('resDays').textContent=D+' يوم';
+
+  $('kFinal').textContent=money(final);
+  $('kFinalSub').textContent='رأس المال '+money(s.cap)+' + معلّق '+money(s.pend);
+  $('kProfit').textContent=money(net);
+  $('kProfitSub').textContent='الأرباح قبل الرسوم '+money(s.gc[D])+(p.inc?' • شاملة ما احتفظت به':'');
+  $('kRoi').textContent=pct(roi);
+  $('kRoiSub').textContent=invested>0?('مضاعفة رأس المال '+f1.format((final+incomeTot)/invested)+'x'):'—';
+  $('kFees').textContent=moneyFull(feesTot);
+  $('kFeesSub').textContent=(feePerOp>0?ops+' عملية سحب وإعادة إيداع • متوسط '+moneyFull(ops?feesTot/ops:0)+' للعملية':ops+' عملية بدون رسوم')
+    +(s.switchDay&&s.switchDay<=D?' • تحوّل للسحب اليومي في اليوم '+s.switchDay:'');
+
+  $('kIncBox').classList.toggle('off',!p.inc);
+  if(p.inc){
+    const last30=s.ic[D]-s.ic[Math.max(0,D-30)];
+    $('kInc').textContent=money(incomeTot);
+    $('kIncSub').textContent='المبلغ الذي احتفظت به في آخر 30 يوماً: '+money(last30)+' • تعيد '
+      +(p.incMode==='amt'?moneyFull(p.reinvAmt):pct(p.reinv*100))+' من كل سحب للاستثمار';
+  }
+  $('kZkBox').classList.toggle('off',!p.zk);
+  if(p.zk){
+    $('kZk').textContent=money(zakatTot);
+    $('kZkSub').textContent=Math.floor(D/365)+' حول × '+pct(p.zkPct*100)+' من الرصيد';
+  }
+
+  /* snapshot */
+  const grossDay=p.capital*p.rate, feeDay=feePerOp/p.cycle;
+  $('sDay').textContent=money(grossDay-feeDay);
+  $('sDaySub').textContent='إجمالي '+moneyFull(grossDay)+' − رسوم '+moneyFull(feeDay)+'/يوم';
+  [[7,'sWeek'],[30,'sMonth'],[365,'sYear']].forEach(([d,id])=>{
+    $(id).textContent=money(s.bal[d]-s.bal[0]+s.ic[d]);
+    $(id+'Sub').textContent='من اليوم • الرصيد بعد '+d+' يوم: '+money(s.bal[d]);
+  });
+
+  /* goal */
+  const GL=UNIT[p.goalUnit], gName=UNAME[p.goalUnit];
+  const needCap=capitalForGoal(p,p.goalAmt,GL);
+  if(needCap==null){
+    $('gCap').textContent='—';
+    $('gCapSub').textContent='غير ممكن بنسبة ربح صفر';
+  }else{
+    const actual=windowProfit(p,needCap,GL);
+    const over=actual-p.goalAmt;
+    $('gCap').textContent=money(needCap);
+    $('gCapSub').textContent='ربحك الفعلي عنده '+money(actual)+' خلال ال'+gName
+      +(over>0.5 ? ' — أعلى من هدفك بـ '+money(over)+' لأن إعادة الاستثمار تقفز كل '+p.cycle+' يوم لا كل يوم' : '');
+  }
+  const hit=dayGoalReached(p,p.goalAmt,GL);
+  if(hit){
+    $('gWhen').textContent = hit.day===0 ? 'من الآن' : (hit.day+' يوم');
+    $('gWhenSub').textContent = hit.day===0
+      ? 'رأس مالك الحالي يكفي لتحقيق هذا الهدف'
+      : 'بتاريخ '+dateAfter(hit.day)+' • رأس المال حينها '+money(hit.bal);
+  }else{
+    $('gWhen').textContent='—';
+    $('gWhenSub').textContent='لا يتحقق خلال 30 سنة بهذه المدخلات';
+  }
+  if(needCap!=null && hit && hit.day>0){
+    const simple=needCap*p.rate*GL;
+    $('gTxt').innerHTML='لتربح <b>'+money(p.goalAmt)+' كل '+gName+'</b> تحتاج رأس مال '+money(needCap)+
+      '. وبرأس مالك الحالي ('+money(p.capital)+') تصل إلى هذا الدخل بعد '+hit.day+' يوم دون إضافة أي مبلغ.'+
+      '<br><span style="color:var(--txt-3)">بدون إعادة استثمار كان الربح سيكون '+money(simple)+' فقط ('+money(needCap)+' × '+pct(p.rate*100)+' × '+GL+' يوم) — الفارق سببه تراكم الأرباح داخل الفترة.</span>';
+    $('gApply').style.display='';
+    $('gApply').onclick=()=>{$('capital').value=Math.ceil(needCap*100)/100;render();};
+  }else if(needCap!=null && hit && hit.day===0){
+    $('gTxt').innerHTML='<b>رأس مالك الحالي يحقق هذا الهدف بالفعل.</b> الحد الأدنى المطلوب هو '+money(needCap)+'.';
+    $('gApply').style.display='none';
+  }else{
+    $('gTxt').innerHTML='الهدف غير قابل للتحقق بالمدخلات الحالية — جرّب رفع نسبة الربح أو تقليل المبلغ المطلوب.';
+    $('gApply').style.display='none';
+  }
+
+  /* optimal cycle */
+  const best=bestCycle(p);
+  const curTot=final+incomeTot;
+  let txt = best.c===p.cycle
+    ?'<b>دورتك الحالية (كل '+p.cycle+' يوم) هي الأفضل</b> بعد احتساب الرسوم — أي دورة أخرى تعطي رصيداً أقل بعد '+durText(D)+'.'
+    :'<b>أفضل دورة: كل '+best.c+' يوم.</b> رصيدك بعد '+durText(D)+' سيصبح '+money(best.v)+' بدل '+money(curTot)+' بدورتك الحالية كل '+p.cycle+' يوم — أي أعلى بمقدار '+money(best.v-curTot)+'.';
+  if(p.auto){
+    txt += '<br><span style="color:var(--txt-3)">التحول التلقائي مُفعّل، فالدورة أعلاه تنطبق حتى بلوغ '+money(p.threshold)+' فقط، ثم يصبح السحب يومياً. لهذا قد تختلف النتيجة عن الدورة الأفضل بدون المفتاح.</span>';
+    const bt=bestThreshold(p);
+    if(bt.best.t!==p.threshold){
+      txt += '<br><b>أفضل مبلغ للتحول: '+money(bt.best.t)+'</b> بدل '+money(p.threshold)+' — أعلى بمقدار '+money(bt.best.v-bt.cur)+'.';
+      $('thrApply').style.display='';
+      $('thrApply').onclick=()=>{$('threshold').value=bt.best.t;render();};
+    }else{
+      txt += '<br><span style="color:var(--txt-3)">ومبلغ التحول الحالي ('+money(p.threshold)+') هو الأفضل لمدخلاتك.</span>';
+      $('thrApply').style.display='none';
+    }
+  }else{
+    $('thrApply').style.display='none';
+  }
+  $('optTxt').innerHTML=txt;
+  $('optApply').style.display=best.c===p.cycle?'none':'';
+  $('optApply').onclick=()=>{$('cycle').value=best.c;render();};
+
+  /* downtime impact */
+  $('dtHint').classList.toggle('off',!p.dt);
+  if(p.dt){
+    const clean=Object.assign({},p,{dt:false});
+    const ideal=finalOnly(clean,D,p.cycle), real=final+incomeTot;
+    $('dtTxt').innerHTML='<b>أثر الانقطاع:</b> '+p.dtDays+' يوم متعثر سنوياً ('+(p.dtType==='loss'?'خسارة':'توقف')+
+      ') يخفض النتيجة من '+money(ideal)+' إلى '+money(real)+' — فرق '+money(ideal-real)+' ('+pct(ideal>0?(ideal-real)/ideal*100:0)+').';
+  }
+
+  /* comparison */
+  let sB=null;
+  $('cmpHint').classList.toggle('off',!p.cmp);
+  if(p.cmp){
+    sB=simulate(p,D,{rate:p.rateB,cycle:p.cycleB});
+    const bTot=sB.bal[D]+sB.ic[D], aTot=final+incomeTot, d=aTot-bTot;
+    $('cmpTxt').innerHTML='<b>الأساسي</b> ('+pct(p.rate*100)+' يومياً / كل '+p.cycle+' يوم): '+money(aTot)+
+      ' &nbsp;•&nbsp; <b>سيناريو ب</b> ('+pct(p.rateB*100)+' يومياً / كل '+p.cycleB+' يوم): '+money(bTot)+
+      ' &nbsp;•&nbsp; الفارق '+(d>=0?'لصالح الأساسي ':'لصالح ب ')+money(Math.abs(d));
+  }
+
+  /* table */
+  const gran=pickGran(D); lastGran=gran;
+  const rows=periods(s,D,gran); lastRows=rows;
+  lastRowsB=p.cmp&&sB?periods(sB,D,gran):null;
+  const pn=UNAME[gran];
+  const cols=[
+    {h:pn,cls:'m hd',v:r=>String(r.i).padStart(2,'0'),raw:r=>r.i},
+    {h:'رأس المال بداية الفترة',cls:'num',v:r=>money(r.start),raw:r=>r.start},
+    {h:'الأرباح المحققة',cls:'num pos',v:r=>(r.profit<0?'':'+')+money(r.profit),raw:r=>r.profit}
+  ];
+  if(p.inc) cols.push({h:'المبلغ المحتفظ به',cls:'num inc',v:r=>'−'+money(r.inc),raw:r=>r.inc});
+  cols.push({h:'الرسوم المقتطعة',cls:'num fee',v:r=>'−'+moneyFull(r.fees),raw:r=>r.fees});
+  if(p.zk) cols.push({h:'الزكاة',cls:'num zk',v:r=>'−'+money(r.zak),raw:r=>r.zak});
+  cols.push({h:'رأس المال نهاية الفترة',cls:'num strong',v:r=>money(r.end),raw:r=>r.end});
+  lastCols=cols;
+
+  $('tblHead').innerHTML=cols.map(c=>'<th>'+c.h+'</th>').join('');
+  const perYear=gran==='day'?365:gran==='week'?52:gran==='month'?12:1;
+  $('mBody').innerHTML=rows.map(r=>
+    '<tr'+(gran!=='year'&&r.i%perYear===0?' class="yr"':'')+'>'+
+    cols.map(c=>'<td class="'+c.cls+'" data-l="'+c.h+'"><bdi>'+c.v(r)+'</bdi></td>').join('')+'</tr>').join('');
+  $('tblTitle').textContent='جدول النمو ('+pn+')';
+  $('tblMeta').textContent=rows.length+' '+pn;
+  $('chartMeta').textContent=rows.length+' '+pn;
+  $('chartTitle').textContent='الرصيد في نهاية كل '+pn;
+
+  /* milestones */
+  const base=p.capital>0?p.capital:1;
+  const defs=[{k:'استرداد رأس المال',t:invested+p.capital},{k:'مضاعفة 2x',t:base*2},
+              {k:'مضاعفة 5x',t:base*5},{k:'مضاعفة 10x',t:base*10},{k:'مضاعفة 50x',t:base*50}];
+  $('msBody').innerHTML=defs.map(o=>{
+    let day=null;
+    for(let d=0;d<=D;d++){ if(s.bal[d]+s.ic[d]>=o.t){day=d;break;} }
+    const w=day!==null?Math.max(2,day/D*100):0;
+    return '<tr>'+
+      '<td class="hd" data-l="المَعْلَم">'+o.k+'</td>'+
+      '<td class="num" data-l="المبلغ المستهدف"><bdi>'+money(o.t)+'</bdi></td>'+
+      '<td class="num" data-l="عدد الأيام">'+(day!==null?day:'—')+'</td>'+
+      '<td class="num m" data-l="التاريخ المتوقع">'+(day!==null?dateAfter(day):'—')+'</td>'+
+      '<td data-l="موقعه من المدة">'+(day!==null?'<div class="mini"><i style="width:'+w+'%"></i></div>'
+        :'<span class="tag">لم يتحقق خلال المدة</span>')+'</td></tr>';
+  }).join('');
+
+  drawChart(rows,lastRowsB,gran);
+}
+
+/* events */
+['capital','rate','wfee','dfee','cycle','pending','threshold','durVal','goalAmt','reinvPct','reinvAmt','zkPct','dtDays','rateB','cycleB']
+  .forEach(id=>$(id).addEventListener('input',render));
+['durUnit','dtType','goalUnit','incMode'].forEach(id=>$(id).addEventListener('change',render));
+['auto','incOn','zkOn','dtOn','cmpOn'].forEach(id=>$(id).addEventListener('change',render));
+document.querySelectorAll('[data-gran]').forEach(b=>b.addEventListener('click',()=>{
+  granMode=b.dataset.gran;
+  document.querySelectorAll('[data-gran]').forEach(x=>x.classList.toggle('on',x===b));
+  render();
+}));
+$('btnLin').addEventListener('click',()=>{logScale=false;$('btnLin').classList.add('on');$('btnLog').classList.remove('on');redraw();});
+$('btnLog').addEventListener('click',()=>{logScale=true;$('btnLog').classList.add('on');$('btnLin').classList.remove('on');redraw();});
+function csvText(){
+  const head=lastCols.map(c=>c.h).join(',');
+  const body=lastRows.map(r=>lastCols.map(c=>{const v=c.raw(r);return typeof v==='number'?v.toFixed(2):v;}).join(','));
+  return '\uFEFF'+[head].concat(body).join('\r\n');
+}
+function flash(btn,txt){
+  const old=btn.textContent; btn.textContent=txt;
+  setTimeout(()=>{btn.textContent=old;},1800);
+}
+$('csv').addEventListener('click',()=>{
+  const btn=$('csv'), text=csvText(), name='growth-'+lastGran+'.csv';
+  let ok=false;
+  try{
+    const blob=new Blob([text],{type:'text/csv;charset=utf-8;'});
+    if(window.navigator && window.navigator.msSaveOrOpenBlob){
+      window.navigator.msSaveOrOpenBlob(blob,name); ok=true;
+    }else{
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url; a.download=name; a.rel='noopener'; a.style.display='none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},2000);
+      ok=true;
+    }
+  }catch(e){ ok=false; }
+  if(!ok){
+    try{
+      const w=window.open('data:text/csv;charset=utf-8,'+encodeURIComponent(text),'_blank');
+      ok=!!w;
+    }catch(e2){ ok=false; }
+  }
+  if(!ok){ copyText(text,btn); } else { flash(btn,'تم التنزيل ✓'); }
+});
+function copyText(text,btn){
+  const done=()=>flash(btn,'تم النسخ ✓');
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>legacy());
+  }else legacy();
+  function legacy(){
+    const ta=document.createElement('textarea');
+    ta.value=text; ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,text.length);
+    try{ document.execCommand('copy'); done(); }catch(e){ flash(btn,'تعذّر النسخ'); }
+    document.body.removeChild(ta);
+  }
+}
+$('copy').addEventListener('click',()=>copyText(csvText(),$('copy')));
+
+applyTheme();
+render();
+})();
+</script>
+</body>
+</html>
